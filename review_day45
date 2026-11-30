@@ -1,0 +1,268 @@
+# C++ 环境与第一个程序（完整记录）
+
+*2026-11-30 · 第一周训练*
+
+> **这份是给自己看的**：哪天又糊涂了，从头看一遍就能重来。
+
+---
+
+## 一、现在有什么
+
+| 东西 | 版本 | 在哪 |
+|---|---|---|
+| VS Code | 1.148.0 | Ubuntu 虚拟机 |
+| g++（C++ 编译器） | 有 | Ubuntu 虚拟机 |
+| Git | 2.43.0 | Ubuntu；Windows 上是 2.56.0 |
+| Ubuntu | 24.04 | VirtualBox 里 |
+
+---
+
+## 二、装 VS Code 的步骤（重装时照这个走）
+
+### 为什么要用官方源
+
+Ubuntu 自带的软件中心里的版本常常滞后；**加微软官方源 = 永远最新，而且自动更新**。
+
+### 第 1 步：装两个工具
+
+```bash
+sudo apt install -y wget gpg
+```
+
+- `wget`：下载文件
+- `gpg`：验证签名（确认包是微软发的）
+
+> Ubuntu 24.04 通常自带，会显示"0 个新安装"，正常。
+
+### 第 2 步：下载微软的公钥
+
+```bash
+wget -qO- https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg
+```
+
+- `-q`：安静模式，不打印进度
+- `-O-`：输出到屏幕，交给管道
+- `gpg --dearmor`：把文本格式转成二进制
+- `> microsoft.gpg`：存成文件
+
+**验证：**
+
+```bash
+ls -l microsoft.gpg
+```
+
+应该有这个文件（几百字节）。
+
+### 第 3 步：把密钥放进系统信任目录
+
+```bash
+sudo install -D -o root -g root -m 644 microsoft.gpg /etc/apt/keyrings/microsoft.gpg
+```
+
+- `-D`：顺便建目录
+- `-o root -g root`：所有者设成 root
+- `-m 644`：权限"所有人可读、只有 root 可写"
+
+**验证：** 所有者应该是 `root root`。
+
+### 第 4 步：添加软件源
+
+```bash
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/code stable main" | sudo tee /etc/apt/sources.list.d/vscode.list
+```
+
+**这行在说什么：**
+
+```
+deb                        → 包格式
+[arch=amd64 signed-by=...] → 只认这个密钥签名的包
+https://...                → 从哪儿下
+stable main                → 稳定的主分支
+```
+
+**验证：**
+
+```bash
+cat /etc/apt/sources.list.d/vscode.list
+```
+
+### 第 5 步：刷新软件列表
+
+```bash
+sudo apt update
+```
+
+**看到 `packages.microsoft.com` 这一行，说明源通了。**
+
+> 它可能提示"有 139 个包可以升级"——**不用管，也不要执行 `apt upgrade`**。
+
+### 第 6 步：安装
+
+```bash
+sudo apt install -y code
+```
+
+### 第 7 步：验证
+
+```bash
+code --version
+```
+
+输出三行：版本号、commit、架构。
+
+---
+
+## 三、第一个 C++ 程序
+
+### 完整代码（`~/hello.cpp`）
+
+```cpp
+#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Hello, C++" << endl;
+    return 0;
+}
+```
+
+### 逐行解释
+
+| 行 | 意思 | 类比 Python |
+|---|---|---|
+| `#include <iostream>` | 引入输入输出工具 | `import` |
+| `using namespace std;` | 用标准命名空间 | 固定搭配，先背 |
+| `int main() { }` | **程序入口**，从这里开始跑 | Python 是直接从上往下 |
+| `cout << "..." << endl;` | 输出 + 换行 | `print(...)` |
+| `return 0;` | 告诉系统"正常结束" | 没有对应 |
+
+### 三个和 Python 不同的地方
+
+**① 每条语句末尾要分号**
+
+```cpp
+cout << "hi" << endl;      // 有分号
+```
+
+**② 代码块用大括号，不用缩进**
+
+```cpp
+if (a > 3) {
+    cout << "big";
+}
+```
+
+**③ 先编译，再运行**
+
+```bash
+g++ ~/hello.cpp -o ~/hello   # 编译，生成可执行文件 hello
+~/hello                      # 运行
+```
+
+**Python 是"解释执行"，C++ 是"先翻译成机器码再跑"。**
+
+---
+
+## 四、Python ↔ C++ 对照表（最重要的一页）
+
+| 事情 | Python | C++ |
+|---|---|---|
+| 变量 | `a = 5` | `int a = 5;` |
+| 字符串 | `s = "hi"` | `string s = "hi";` |
+| 输出 | `print(a)` | `cout << a << endl;` |
+| 输入 | `a = int(input())` | `cin >> a;` |
+| 判断 | `if a > 3:` | `if (a > 3) {` |
+| 否则 | `else:` | `} else {` |
+| 循环（次数） | `for i in range(3):` | `for (int i = 0; i < 3; i++) {` |
+| 循环（条件） | `while a < 3:` | `while (a < 3) {` |
+| 函数 | `def add(a, b):` | `int add(int a, int b) {` |
+| 返回 | `return a + b` | `return a + b;` |
+| 列表/数组 | `a = [1, 2, 3]` | `int a[3] = {1, 2, 3};` |
+| 动态数组 | `a.append(4)` | `vector<int> a; a.push_back(4);` |
+| 类 | `class A:` | `class A { };` |
+
+**结论：逻辑完全一样，只是"外壳"不同。**
+
+---
+
+## 五、今天踩的坑
+
+### 坑 1：`end1` 不是 `endl`
+
+```
+endl  = end + line 的缩写，最后是字母 l（小写 L）
+end1  = 最后是数字 1 ← 错
+```
+
+**报错：**
+
+```
+error: 'end1' was not declared in this scope
+```
+
+**翻译："end1 这个名字没定义过。"**
+
+### 坑 2：`python` 和 `python3`
+
+Ubuntu 里命令叫 `python3`，不是 `python`。
+
+### 坑 3：编译必须先做
+
+**直接 `~/hello` 会报"没有这个文件"**——因为还没编译。
+
+---
+
+## 六、一条通用排查顺序（已经用过 5 次了）
+
+```
+① 拼写对不对
+② 大小写对不对（l / 1 / I 最容易混）
+③ 空格、分号、括号有没有
+```
+
+**看到 `not declared`、`command not found`、`SyntaxError`，先按这个顺序查。**
+
+---
+
+## 七、本周任务清单（12/6 22:00 前交）
+
+| 任务 | 状态 |
+|---|---|
+| 装 VS Code | ✅ 完成 |
+| 装 Git | ✅ 完成（两边都有） |
+| 学 DSH / Workbody / Codex | 部分（DSH 已在用） |
+| 1~2 个能运行的 C++ 程序 | 第一个 ✅ |
+| 环境安装截图 | 待做 |
+| AI Agent 使用记录 | 待整理 |
+| 一页基础代码地图 | 待做 |
+| 500 字周总结 | 待写 |
+
+### C++ 要学的（2D 组本周）
+
+```
+变量、数据类型、输入输出、条件判断、循环、函数、数组
+认识：字符串、vector、类、头文件、源文件
+在终端完成编译和运行
+```
+
+---
+
+## 八、我的现状与心态
+
+**想去工业测量（Python），被分到 2D（C++）。**
+
+**落差是真的。**
+
+**但要知道：**
+
+```
+① 我不是"从零学编程"，我是"用新语法表达已经会的逻辑"
+② 这周只学基础语法，不是写比赛策略
+③ 我编译过 rcssserver 和 rcssmonitor——环境这块我已经走过一遍
+```
+
+**别人的第一周是"装环境"，我的第一周是"补语法"。**
+
+---
+
+*写于 2026-11-30 夜，脑子很糊涂的时候。*
